@@ -1,0 +1,48 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>تواصل مصر + فيديو مصر</title>
+<style>body{font-family:system-ui;background:#0f172a;color:#e2e8f0;margin:0}main{max-width:760px;margin:auto;padding:16px}
+.card{background:#1e293b;border-radius:14px;padding:14px;margin:12px 0}input,textarea,button{width:100%;box-sizing:border-box;
+padding:11px;margin:5px 0;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff}button{background:#059669;border:0;font-weight:700}
+small{color:#94a3b8}video{width:100%;border-radius:10px}.row{display:flex;gap:8px}.row>*{flex:1}</style></head><body><main>
+<h1>🇪🇬 تواصل مصر + فيديو مصر</h1><p><small>سيرفر حقيقي: حسابات ومنشورات وتعليقات ومتابعة وقنوات وفيديوهات وبث.</small></p>
+<div class="card" id="auth"><input id="un" placeholder="اسم المستخدم بالإنجليزي"><input id="dn" placeholder="الاسم الظاهر">
+<input id="pw" type="password" placeholder="كلمة السر"><div class="row"><button onclick="auth('register')">حساب جديد</button>
+<button onclick="auth('login')">دخول</button></div><small id="who"></small></div>
+<div class="card"><h3>منشور جديد</h3><textarea id="post" placeholder="اكتب منشورك"></textarea>
+<button onclick="sendPost()">انشر</button><div id="feed"></div></div>
+<div class="card"><h3>فيديو مصر</h3><input id="vtitle" placeholder="عنوان الفيديو">
+<input id="vfile" type="file" accept="video/*"><button onclick="uploadVideo()">ارفع فيديو</button><div id="videos"></div></div>
+<div class="card"><h3>بث مباشر</h3><input id="ltitle" placeholder="عنوان البث">
+<button onclick="startLive()">ابدأ بث</button><div id="lives"></div></div>
+<div class="card"><h3>الناس</h3><div id="users"></div></div>
+<script>
+let tok=localStorage.tok||'';
+const api=async(p,m='GET',b)=>{let r=await fetch(p,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},
+body:b?JSON.stringify(b):undefined});let j=await r.json();if(!r.ok)throw j.error||r.status;return j};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function auth(k){try{let j=await api('/api/'+k,'POST',{username:un.value,display_name:dn.value,password:pw.value});
+tok=j.token;localStorage.tok=tok;who.textContent='أهلاً '+j.display_name;load()}catch(e){alert(e)}}
+async function sendPost(){await api('/api/posts','POST',{text:post.value});post.value='';load()}
+async function comment(id){let t=prompt('تعليقك');if(t){await api(`/api/posts/${id}/comments`,'POST',{text:t});load()}}
+async function follow(id){await api('/api/follow/'+id,'POST',{});alert('بتتابعه دلوقتي')}
+async function sub(id){await api('/api/subscribe/'+id,'POST',{});alert('اشتركت في القناة')}
+async function uploadVideo(){let f=vfile.files[0];if(!f)return alert('اختار فيديو');
+let r=await fetch('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',headers:{Authorization:'Bearer '+tok},body:f});
+let j=await r.json();await api('/api/videos','POST',{title:vtitle.value||f.name,file:j.file});load()}
+async function startLive(){let j=await api('/api/live/start','POST',{title:ltitle.value});
+alert('البث اتفتح. مفتاح البث: '+j.stream_key);load()}
+async function chat(id){let t=prompt('رسالة في البث');if(t){await api(`/api/live/${id}/chat`,'POST',{text:t});load()}}
+async function load(){
+ let f=await api('/api/feed');feed.innerHTML=f.posts.map(p=>`<div class=card><b>${esc(p.display_name)}</b>
+ <p>${esc(p.text)}</p><small>❤️ ${p.likes} · 💬 ${p.comments}</small>
+ <button onclick="comment(${p.id})">علّق</button></div>`).join('')||'لا منشورات بعد';
+ let v=await api('/api/videos');videos.innerHTML=v.videos.map(x=>`<div class=card><b>${esc(x.title)}</b>
+ <small> — ${esc(x.display_name)} · ${x.views} مشاهدة</small>${x.file?`<video controls src="${esc(x.file)}"></video>`:''}
+ <button onclick="sub(${x.channel_id})">اشترك في القناة</button></div>`).join('')||'لا فيديوهات بعد';
+ let l=await api('/api/live');lives.innerHTML=l.lives.map(x=>`<div class=card>🔴 <b>${esc(x.title)}</b>
+ <small>${esc(x.display_name)}</small><button onclick="chat(${x.id})">دردشة البث</button></div>`).join('')||'لا بث الآن';
+ let u=await api('/api/users');users.innerHTML=u.users.map(x=>`<p>${esc(x.display_name)} (@${esc(x.username)})
+ <button onclick="follow(${x.id})">تابع</button></p>`).join('');
+}
+load().catch(e=>console.log(e));
+</script></main></body></html>
