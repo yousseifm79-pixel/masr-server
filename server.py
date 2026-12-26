@@ -231,8 +231,10 @@ class H(BaseHTTPRequestHandler):
         except Exception as e: self.send_json({"error":str(e)},500)
 
     def static(self,name):
-        fn=os.path.join(ROOT,"static",name)
-        if not os.path.isfile(fn): return self.send_json({"error":"no ui"},404)
+        # index.html may be at repo root (GitHub web upload) or static/
+        cands=[os.path.join(ROOT,name),os.path.join(ROOT,"static",name)]
+        fn=next((x for x in cands if os.path.isfile(x)),None)
+        if not fn: return self.send_json({"error":"no ui"},404)
         b=open(fn,"rb").read(); self.send_response(200)
         self.send_header("Content-Type","text/html; charset=utf-8"); self.send_header("Content-Length",str(len(b)))
         self.end_headers(); self.wfile.write(b)
